@@ -1,0 +1,105 @@
+================================================================
+ HOW DJANGO WORKS - STEP BY STEP
+ Project: my_tennis_club  |  Living doc - updated as we learn
+================================================================
+
+1. WHAT DJANGO IS
+-----------------
+Django is a Python web framework using the MVT pattern:
+  Model      = Python class describing a database table (data)
+  View       = Python function deciding WHAT to do with a request
+  Template   = HTML file deciding HOW the answer looks
+Browser asks -> Django answers. Every request follows the same cycle.
+
+
+2. STARTUP (what happens when you run the server)
+-------------------------------------------------
+  python manage.py runserver
+  1. manage.py reads settings module: my_tennis_club/settings.py
+  2. Settings tell Django: which apps exist (INSTALLED_APPS),
+     where the DB is (db.sqlite3), how URLs route (ROOT_URLCONF)
+  3. A development server starts at http://127.0.0.1:8000
+
+
+3. LIFE OF ONE REQUEST  (example: /members/details/1)
+-----------------------------------------------------
+ Step 1  Browser requests /members/details/1
+ Step 2  ROOT_URLCONF = my_tennis_club/urls.py is checked.
+         It has: path('', include('members.urls'))
+         -> routing continues inside members/urls.py
+ Step 3  Pattern matched: path('members/details/<int:id>', views.details)
+         <int:id> captures "1" as an integer argument
+         -> Django calls members/views.py :: details(request, id=1)
+ Step 4  The VIEW runs:
+           mymember = Member.objects.get(id=id)
+ Step 5  The MODEL talks to the database:
+           models.py class Member  <->  table "members_member"
+           in db.sqlite3. The ORM converts Python to SQL for us.
+ Step 6  TEMPLATE rendering:
+           context = {'mymember': mymember}
+           details.html uses {{ mymember.firstname }} etc.
+           KEY RULE: dict key must equal template variable name!
+ Step 7  Finished HTML goes back to the browser. Done.
+
+
+4. THE CYCLE AS A DIAGRAM
+-------------------------
+ Browser
+    |  GET /members/details/1
+    v
+ urls.py  (traffic police: which view handles this URL?)
+    v
+ views.py (brain: fetch data, decide response)
+    |          \
+    |        models.py <---> db.sqlite3   (memory: data layer)
+    v
+ templates/details.html  (skin: HTML + {{ placeholders }})
+    v
+ Browser shows the page
+
+
+5. PROJECT FILE MAP
+-------------------
+ manage.py ................ command-line control (run, migrate...)
+ db.sqlite3 ............... the database file
+ my_tennis_club/
+   settings.py ............ project config (apps, DB, templates)
+   urls.py ................ entry point for ALL url routing
+   wsgi.py ................ production server entry point
+ members/                  (our app = one feature area)
+   models.py .............. Member class = DB table
+   views.py ............... members(), details() functions
+   urls.py ................ app-specific routes
+   templates/
+     all_members.html ..... list page (for-loop over members)
+     details.html ......... one member's page
+ venv/ ..................... isolated Python + installed packages
+
+
+6. ERRORS WE ALREADY FACED  (learn from these!)
+-----------------------------------------------
+ * TemplateSyntaxError "Empty block tag":
+     an HTML comment contained {% %} - Django parses tags even
+     inside <!-- --> comments. Never leave bare {% %} around.
+ * NameError 'mymember'/'mymembers' not defined:
+     view defined one name and passed another. Define, pass, and
+     use ONE consistent name across view + context + template.
+ * 404 on /details/1:
+     routes match the FULL path; ours lives at /members/details/<id>.
+     Also note relative links ("details/x") depend on current page.
+ * ModuleNotFoundError django / broken venv:
+     wrong python on PATH, or a moved venv (venvs are NOT movable -
+     recreate them). One project = one activated venv.
+
+
+7. NEXT STEPS CHEAT SHEET
+-------------------------
+ python manage.py createsuperuser ... admin login at /admin/
+ python manage.py makemigrations .... turn model changes into SQL plans
+ python manage.py migrate .......... apply those plans to the DB
+ python manage.py shell ............ play with ORM interactively
+ TODO(chapters to add later): admin deep-dive, forms, static files,
+                              class-based views, deployments
+================================================================
+ changelog: v1 - initial request-lifecycle notes (2026-08-23)
+================================================================
