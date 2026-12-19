@@ -1,2 +1,2 @@
 
-learning Django..
+learning Django...
